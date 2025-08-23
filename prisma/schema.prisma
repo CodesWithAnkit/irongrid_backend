@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum Currency {
+  INR
+  USD
+  EUR
+}
+
+model User {
+  id          Int        @id @default(autoincrement())
+  email       String     @unique
+  password    String
+  firstName   String?
+  lastName    String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  userRoles   UserRole[]
+  quotations  Quotation[] @relation("QuotationCreatedBy")
+  orders      Order[]     @relation("OrderCreatedBy")
+}
+
+model Role {
+  id          Int           @id @default(autoincrement())
+  name        String        @unique
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  resource    String
+  action      String
+  description String?
+
+  rolePermissions RolePermission[]
+
+  @@unique([resource, action])
+}
+
+model UserRole {
+  id        Int   @id @default(autoincrement())
+  userId    Int
+  roleId    Int
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId])
+}
+
+model RolePermission {
+  id           Int   @id @default(autoincrement())
+  roleId       Int
+  permissionId Int
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+}
+
+model Customer {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String?
+  phone     String?
+  company   String?
+  address   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  quotations Quotation[]
+  orders     Order[]
+}
+
+model Product {
+  id          Int       @id @default(autoincrement())
+  sku         String    @unique
+  name        String
+  description String?
+  price       Decimal   @db.Decimal(12, 2)
+  currency    Currency  @default(INR)
+  images      String[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  quotationItems QuotationItem[]
+  orderItems     OrderItem[]
+}
+
+model Quotation {
+  id               Int              @id @default(autoincrement())
+  quotationNumber  String           @unique
+  customerId       Int
+  status           QuotationStatus  @default(DRAFT)
+  subtotal         Decimal          @db.Decimal(12, 2)
+  discountTotal    Decimal          @db.Decimal(12, 2) @default(0)
+  taxTotal         Decimal          @db.Decimal(12, 2) @default(0)
+  total            Decimal          @db.Decimal(12, 2)
+  validUntil       DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  createdByUserId  Int?
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  items    QuotationItem[]
+  createdBy User? @relation("QuotationCreatedBy", fields: [createdByUserId], references: [id])
+}
+
+model QuotationItem {
+  id           Int      @id @default(autoincrement())
+  quotationId  Int
+  productId    Int
+  quantity     Int
+  unitPrice    Decimal  @db.Decimal(12, 2)
+  discount     Decimal  @db.Decimal(12, 2) @default(0)
+  total        Decimal  @db.Decimal(12, 2)
+
+  quotation Quotation @relation(fields: [quotationId], references: [id])
+  product   Product   @relation(fields: [productId], references: [id])
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  orderNumber     String      @unique
+  quotationId     Int?
+  customerId      Int
+  status          OrderStatus @default(PENDING)
+  subtotal        Decimal     @db.Decimal(12, 2)
+  discountTotal   Decimal     @db.Decimal(12, 2) @default(0)
+  taxTotal        Decimal     @db.Decimal(12, 2) @default(0)
+  total           Decimal     @db.Decimal(12, 2)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  createdByUserId Int?
+
+  quotation Quotation? @relation(fields: [quotationId], references: [id])
+  customer  Customer   @relation(fields: [customerId], references: [id])
+  items     OrderItem[]
+  createdBy User?      @relation("OrderCreatedBy", fields: [createdByUserId], references: [id])
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  unitPrice Decimal @db.Decimal(12, 2)
+  discount  Decimal @db.Decimal(12, 2) @default(0)
+  total     Decimal @db.Decimal(12, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model File {
+  id           Int      @id @default(autoincrement())
+  key          String   @unique
+  originalName String
+  mimeType     String
+  size         Int
+  createdAt    DateTime @default(now())
+}
