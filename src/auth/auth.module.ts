@@ -15,8 +15,8 @@ import { RefreshTokenStrategy } from './strategies/refresh.strategy';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: async (config: ConfigService) => ({
-        secret: config.get<string>('JWT_ACCESS_SECRET'),
-        signOptions: { expiresIn: '15m' },
+        secret: config.get<string>('jwt.accessSecret'),
+        signOptions: { expiresIn: config.get<string>('jwt.accessTtl') || '15m' },
       }),
     }),
   ],
