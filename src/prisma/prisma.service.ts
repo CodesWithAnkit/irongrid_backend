@@ -12,7 +12,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   }
 
   async enableShutdownHooks(app: INestApplication) {
-    this.$on('beforeExit', async () => {
+    // Use Node process event to avoid Prisma $on typing issues
+    process.on('beforeExit', async () => {
       await app.close();
     });
   }
