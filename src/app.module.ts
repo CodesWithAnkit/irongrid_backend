@@ -15,7 +15,10 @@ import { OrdersModule } from './orders/orders.module';
 import { UsersModule } from './users/users.module';
 import { FilesModule } from './files/files.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { PdfModule } from './pdf/pdf.module';
+import { EmailModule } from './email/email.module';
 import { DatabaseModule } from './common/database.module';
+import { BullModule } from '@nestjs/bull';
 import { RateLimitMiddleware } from './common/middleware/rate-limit.middleware';
 import { SecurityMiddleware } from './common/middleware/security.middleware';
 import { DatabaseAdminController } from './common/controllers/database-admin.controller';
@@ -23,6 +26,13 @@ import { DatabaseAdminController } from './common/controllers/database-admin.con
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [databaseConfig, redisConfig, jwtConfig, awsConfig] }),
+    BullModule.forRoot({
+      redis: {
+        host: process.env.REDIS_HOST || 'localhost',
+        port: parseInt(process.env.REDIS_PORT) || 6379,
+        password: process.env.REDIS_PASSWORD,
+      },
+    }),
     AuthModule,
     QuotationsModule,
     CustomersModule,
@@ -31,6 +41,8 @@ import { DatabaseAdminController } from './common/controllers/database-admin.con
     UsersModule,
     FilesModule,
     NotificationsModule,
+    PdfModule,
+    EmailModule,
     DatabaseModule,
   ],
   controllers: [AppController, DatabaseAdminController],
