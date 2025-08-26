@@ -1,28 +1,29 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsDateString, IsInt, IsNotEmpty, IsOptional, IsPositive, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsDateString, IsNotEmpty, IsOptional, IsPositive, Min, ValidateNested, IsString, IsNumber } from 'class-validator';
 
 export class QuotationItemInputDto {
-  @IsInt()
-  @IsPositive()
-  productId!: number;
+  @IsString()
+  @IsNotEmpty()
+  productId!: string;
 
-  @IsInt()
+  @IsNumber()
   @Min(1)
   quantity!: number;
 
-  // Unit price in currency minor units or decimal number; accept number
+  @IsNumber()
   @IsPositive()
   unitPrice!: number;
 
   @IsOptional()
+  @IsNumber()
   @Min(0)
   discount?: number; // flat discount per line
 }
 
 export class CreateQuotationDto {
-  @IsInt()
-  @IsPositive()
-  customerId!: number;
+  @IsString()
+  @IsNotEmpty()
+  customerId!: string;
 
   @IsOptional()
   @IsDateString()
