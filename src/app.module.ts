@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
@@ -15,6 +15,10 @@ import { OrdersModule } from './orders/orders.module';
 import { UsersModule } from './users/users.module';
 import { FilesModule } from './files/files.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { DatabaseModule } from './common/database.module';
+import { RateLimitMiddleware } from './common/middleware/rate-limit.middleware';
+import { SecurityMiddleware } from './common/middleware/security.middleware';
+import { DatabaseAdminController } from './common/controllers/database-admin.controller';
 
 @Module({
   imports: [
@@ -27,8 +31,15 @@ import { NotificationsModule } from './notifications/notifications.module';
     UsersModule,
     FilesModule,
     NotificationsModule,
+    DatabaseModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, DatabaseAdminController],
   providers: [AppService, PrismaService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(SecurityMiddleware, RateLimitMiddleware)
+      .forRoutes('*');
+  }
+}

@@ -30,20 +30,46 @@ enum Currency {
   EUR
 }
 
+enum CustomerType {
+  INDIVIDUAL
+  SMALL_BUSINESS
+  ENTERPRISE
+  GOVERNMENT
+}
+
+enum PaymentTerms {
+  NET_15
+  NET_30
+  NET_45
+  NET_60
+  IMMEDIATE
+  ADVANCE
+}
+
 model User {
-  id          Int        @id @default(autoincrement())
-  email       String     @unique
-  password    String
-  firstName   String?
-  lastName    String?
-  isActive    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  firstName       String?
+  lastName        String?
+  isActive        Boolean   @default(true)
+  lastLoginAt     DateTime?
+  passwordResetToken String?
+  passwordResetExpires DateTime?
+  emailVerified   Boolean   @default(false)
+  emailVerificationToken String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   // Relations
-  userRoles   UserRole[]
-  quotations  Quotation[] @relation("QuotationCreatedBy")
-  orders      Order[]     @relation("OrderCreatedBy")
+  userRoles       UserRole[]
+  quotations      Quotation[] @relation("QuotationCreatedBy")
+  orders          Order[]     @relation("OrderCreatedBy")
+  customerInteractions CustomerInteraction[]
+
+  @@index([email])
+  @@index([passwordResetToken])
+  @@index([emailVerificationToken])
 }
 
 model Role {
@@ -69,8 +95,8 @@ model Permission {
 }
 
 model UserRole {
-  id        Int   @id @default(autoincrement())
-  userId    Int
+  id        String   @id @default(cuid())
+  userId    String
   roleId    Int
   assignedAt DateTime @default(now())
 
@@ -81,7 +107,7 @@ model UserRole {
 }
 
 model RolePermission {
-  id           Int   @id @default(autoincrement())
+  id           String @id @default(cuid())
   roleId       Int
   permissionId Int
 
@@ -92,106 +118,289 @@ model RolePermission {
 }
 
 model Customer {
-  id        Int       @id @default(autoincrement())
-  name      String
-  email     String?
-  phone     String?
-  company   String?
-  address   String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id              String        @id @default(cuid())
+  companyName     String
+  contactPerson   String
+  email           String        @unique
+  phone           String?
+  alternatePhone  String?
+  address         String?
+  city            String?
+  state           String?
+  country         String?       @default("India")
+  postalCode      String?
+  customerType    CustomerType  @default(SMALL_BUSINESS)
+  creditLimit     Decimal       @db.Decimal(12, 2) @default(0)
+  paymentTerms    PaymentTerms  @default(NET_30)
+  taxId           String?
+  gstNumber       String?
+  notes           String?
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  quotations Quotation[]
-  orders     Order[]
+  // Relations
+  quotations      Quotation[]
+  orders          Order[]
+  interactions    CustomerInteraction[]
+
+  @@index([email])
+  @@index([companyName])
+  @@index([customerType])
+  @@index([isActive])
 }
 
-model Product {
-  id          Int       @id @default(autoincrement())
-  sku         String    @unique
-  name        String
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
   description String?
-  price       Decimal   @db.Decimal(12, 2)
-  currency    Currency  @default(INR)
-  images      String[]
+  parentId    String?
+  isActive    Boolean   @default(true)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  quotationItems QuotationItem[]
-  orderItems     OrderItem[]
+  // Self-referential relation for category hierarchy
+  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  products    Product[]
+
+  @@index([name])
+  @@index([parentId])
+}
+
+model Product {
+  id              String    @id @default(cuid())
+  sku             String    @unique
+  name            String
+  description     String?
+  categoryId      String?
+  basePrice       Decimal   @db.Decimal(12, 2)
+  currency        Currency  @default(INR)
+  specifications  Json?
+  images          String[]
+  inventoryCount  Int?
+  minOrderQty     Int       @default(1)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  category        Category? @relation(fields: [categoryId], references: [id])
+  quotationItems  QuotationItem[]
+  orderItems      OrderItem[]
+  pricingRules    ProductPricingRule[]
+
+  @@index([sku])
+  @@index([name])
+  @@index([categoryId])
+  @@index([isActive])
 }
 
 model Quotation {
-  id               Int              @id @default(autoincrement())
-  quotationNumber  String           @unique
-  customerId       Int
-  status           QuotationStatus  @default(DRAFT)
-  subtotal         Decimal          @db.Decimal(12, 2)
-  discountTotal    Decimal          @db.Decimal(12, 2) @default(0)
-  taxTotal         Decimal          @db.Decimal(12, 2) @default(0)
-  total            Decimal          @db.Decimal(12, 2)
-  validUntil       DateTime?
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
-  createdByUserId  Int?
+  id                    String           @id @default(cuid())
+  quotationNumber       String           @unique
+  customerId            String
+  status                QuotationStatus  @default(DRAFT)
+  subtotal              Decimal          @db.Decimal(12, 2)
+  discountAmount        Decimal          @db.Decimal(12, 2) @default(0)
+  taxAmount             Decimal          @db.Decimal(12, 2) @default(0)
+  totalAmount           Decimal          @db.Decimal(12, 2)
+  validUntil            DateTime?
+  termsConditions       String?
+  notes                 String?
+  pdfUrl                String?
+  emailSentAt           DateTime?
+  customerViewedAt      DateTime?
+  customerRespondedAt   DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  createdByUserId       String?
 
-  customer Customer @relation(fields: [customerId], references: [id])
-  items    QuotationItem[]
-  createdBy User? @relation("QuotationCreatedBy", fields: [createdByUserId], references: [id])
-  // Opposite side of Order.quotation relation (1:1)
-  order    Order?
+  // Relations
+  customer              Customer         @relation(fields: [customerId], references: [id])
+  items                 QuotationItem[]
+  createdBy             User?            @relation("QuotationCreatedBy", fields: [createdByUserId], references: [id])
+  order                 Order?
+
+  @@index([quotationNumber])
+  @@index([customerId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([validUntil])
 }
 
 model QuotationItem {
-  id           Int      @id @default(autoincrement())
-  quotationId  Int
-  productId    Int
-  quantity     Int
-  unitPrice    Decimal  @db.Decimal(12, 2)
-  discount     Decimal  @db.Decimal(12, 2) @default(0)
-  total        Decimal  @db.Decimal(12, 2)
+  id                    String    @id @default(cuid())
+  quotationId           String
+  productId             String
+  quantity              Int
+  unitPrice             Decimal   @db.Decimal(12, 2)
+  discountPercentage    Decimal   @db.Decimal(5, 2) @default(0)
+  discountAmount        Decimal   @db.Decimal(12, 2) @default(0)
+  lineTotal             Decimal   @db.Decimal(12, 2)
+  customSpecifications  Json?
+  deliveryTimeline      String?
 
-  quotation Quotation @relation(fields: [quotationId], references: [id])
-  product   Product   @relation(fields: [productId], references: [id])
+  // Relations
+  quotation             Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product               Product   @relation(fields: [productId], references: [id])
+
+  @@index([quotationId])
+  @@index([productId])
 }
 
 model Order {
-  id              Int         @id @default(autoincrement())
+  id              String      @id @default(cuid())
   orderNumber     String      @unique
-  quotationId     Int?        @unique
-  customerId      Int
+  quotationId     String?     @unique
+  customerId      String
   status          OrderStatus @default(PENDING)
   subtotal        Decimal     @db.Decimal(12, 2)
-  discountTotal   Decimal     @db.Decimal(12, 2) @default(0)
-  taxTotal        Decimal     @db.Decimal(12, 2) @default(0)
-  total           Decimal     @db.Decimal(12, 2)
+  discountAmount  Decimal     @db.Decimal(12, 2) @default(0)
+  taxAmount       Decimal     @db.Decimal(12, 2) @default(0)
+  totalAmount     Decimal     @db.Decimal(12, 2)
+  paymentStatus   String?
+  paymentId       String?
+  shippingAddress String?
+  expectedDelivery DateTime?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
-  createdByUserId Int?
+  createdByUserId String?
 
-  quotation Quotation? @relation(fields: [quotationId], references: [id])
-  customer  Customer   @relation(fields: [customerId], references: [id])
-  items     OrderItem[]
-  createdBy User?      @relation("OrderCreatedBy", fields: [createdByUserId], references: [id])
+  // Relations
+  quotation       Quotation?  @relation(fields: [quotationId], references: [id])
+  customer        Customer    @relation(fields: [customerId], references: [id])
+  items           OrderItem[]
+  createdBy       User?       @relation("OrderCreatedBy", fields: [createdByUserId], references: [id])
+
+  @@index([orderNumber])
+  @@index([customerId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model OrderItem {
-  id        Int     @id @default(autoincrement())
-  orderId   Int
-  productId Int
-  quantity  Int
-  unitPrice Decimal @db.Decimal(12, 2)
-  discount  Decimal @db.Decimal(12, 2) @default(0)
-  total     Decimal @db.Decimal(12, 2)
+  id                String  @id @default(cuid())
+  orderId           String
+  productId         String
+  quantity          Int
+  unitPrice         Decimal @db.Decimal(12, 2)
+  discountAmount    Decimal @db.Decimal(12, 2) @default(0)
+  lineTotal         Decimal @db.Decimal(12, 2)
 
-  order   Order   @relation(fields: [orderId], references: [id])
-  product Product @relation(fields: [productId], references: [id])
+  // Relations
+  order             Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product           Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
 }
 
 model File {
-  id           Int      @id @default(autoincrement())
+  id           String   @id @default(cuid())
   key          String   @unique
   originalName String
   mimeType     String
   size         Int
   createdAt    DateTime @default(now())
+
+  @@index([key])
+}
+
+// New models for enhanced functionality
+
+model CustomerInteraction {
+  id          String   @id @default(cuid())
+  customerId  String
+  userId      String
+  type        String   // EMAIL, CALL, MEETING, NOTE
+  subject     String?
+  description String?
+  scheduledAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  customer    Customer @relation(fields: [customerId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([customerId])
+  @@index([userId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model ProductPricingRule {
+  id              String   @id @default(cuid())
+  productId       String
+  customerType    CustomerType?
+  minQuantity     Int      @default(1)
+  maxQuantity     Int?
+  discountPercent Decimal  @db.Decimal(5, 2) @default(0)
+  fixedPrice      Decimal? @db.Decimal(12, 2)
+  validFrom       DateTime @default(now())
+  validUntil      DateTime?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  // Relations
+  product         Product  @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([customerType])
+  @@index([validFrom, validUntil])
+}
+
+model EmailTemplate {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  subject     String
+  htmlContent String
+  textContent String?
+  variables   Json?    // Array of variable names
+  category    String   // QUOTATION, FOLLOW_UP, REMINDER, etc.
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([name])
+  @@index([category])
+}
+
+model EmailLog {
+  id            String    @id @default(cuid())
+  recipientEmail String
+  subject       String
+  templateId    String?
+  quotationId   String?
+  status        String    // SENT, DELIVERED, OPENED, CLICKED, BOUNCED, FAILED
+  messageId     String?
+  errorMessage  String?
+  sentAt        DateTime  @default(now())
+  deliveredAt   DateTime?
+  openedAt      DateTime?
+  clickedAt     DateTime?
+
+  @@index([recipientEmail])
+  @@index([status])
+  @@index([sentAt])
+  @@index([quotationId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String   // CREATE, UPDATE, DELETE, LOGIN, LOGOUT
+  resource    String   // USER, CUSTOMER, QUOTATION, etc.
+  resourceId  String?
+  oldValues   Json?
+  newValues   Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([resource])
+  @@index([createdAt])
 }
