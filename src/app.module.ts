@@ -12,6 +12,8 @@ import { QuotationsModule } from './quotations/quotations.module';
 import { CustomersModule } from './customers/customers.module';
 import { ProductsModule } from './products/products.module';
 import { OrdersModule } from './orders/orders.module';
+import { PaymentsModule } from './payments/payments.module';
+import { InvoicesModule } from './invoices/invoices.module';
 import { UsersModule } from './users/users.module';
 import { FilesModule } from './files/files.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -38,6 +40,8 @@ import { DatabaseAdminController } from './common/controllers/database-admin.con
     CustomersModule,
     ProductsModule,
     OrdersModule,
+    PaymentsModule,
+    InvoicesModule,
     UsersModule,
     FilesModule,
     NotificationsModule,
