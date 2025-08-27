@@ -403,10 +403,15 @@ export class QuotationsService {
 
     return {
       data: quotations as QuotationResponseDto[],
-      total,
-      page,
-      limit,
-      totalPages
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1
+      },
+      timestamp: new Date().toISOString()
     };
   }
 

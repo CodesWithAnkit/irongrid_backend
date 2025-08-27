@@ -46,6 +46,20 @@ enum PaymentTerms {
   ADVANCE
 }
 
+enum TemplateCategory {
+  STANDARD
+  CUSTOM
+  INDUSTRY_SPECIFIC
+  CUSTOMER_SPECIFIC
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
 model User {
   id              String    @id @default(cuid())
   email           String    @unique
@@ -69,6 +83,10 @@ model User {
   assignedFollowUpTasks FollowUpTask[] @relation("FollowUpTaskAssignedTo")
   createdFollowUpTasks  FollowUpTask[] @relation("FollowUpTaskCreatedBy")
   creditLimitChanges    CreditLimitHistory[] @relation("CreditLimitChangedBy")
+  quotationTemplates    QuotationTemplate[]
+  bulkQuotationJobs     BulkQuotationJob[]
+  requestedApprovals    QuotationApproval[] @relation("ApprovalRequestedBy")
+  approvalSteps         ApprovalStep[]
 
   @@index([email])
   @@index([passwordResetToken])
@@ -230,6 +248,7 @@ model Quotation {
   items                 QuotationItem[]
   createdBy             User?            @relation("QuotationCreatedBy", fields: [createdByUserId], references: [id])
   order                 Order?
+  approvals             QuotationApproval[]
 
   @@index([quotationNumber])
   @@index([customerId])
@@ -592,4 +611,117 @@ model CustomerLifetimeValue {
   @@index([customerId])
   @@index([totalRevenue])
   @@index([calculatedAt])
+}
+
+// Quotation Templates and Advanced Features
+
+model QuotationTemplate {
+  id                      String           @id @default(cuid())
+  name                    String           @unique
+  description             String?
+  category                TemplateCategory @default(STANDARD)
+  isPublic                Boolean          @default(false)
+  isActive                Boolean          @default(true)
+  templateData            Json             // Stores template structure and default values
+  defaultValidityDays     Int              @default(30)
+  defaultTermsConditions  String?
+  tags                    String[]         @default([])
+  usageCount              Int              @default(0)
+  lastUsedAt              DateTime?
+  createdByUserId         String?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+
+  // Relations
+  createdBy               User?            @relation(fields: [createdByUserId], references: [id])
+  bulkJobs                BulkQuotationJob[]
+
+  @@index([category])
+  @@index([isActive])
+  @@index([createdByUserId])
+}
+
+model BulkQuotationJob {
+  id                    String             @id @default(cuid())
+  name                  String
+  description           String?
+  templateId            String?
+  customerIds           String[]
+  status                String             @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED
+  totalCustomers        Int                @default(0)
+  processedCustomers    Int                @default(0)
+  successfulQuotations  Int                @default(0)
+  failedQuotations      Int                @default(0)
+  errorLog              Json?
+  startedAt             DateTime?
+  completedAt           DateTime?
+  createdByUserId       String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  // Relations
+  template              QuotationTemplate? @relation(fields: [templateId], references: [id])
+  createdBy             User?              @relation(fields: [createdByUserId], references: [id])
+
+  @@index([status])
+  @@index([createdByUserId])
+}
+
+model ApprovalWorkflow {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  description     String?
+  conditions      Json     // Conditions that trigger this workflow
+  approvalLevels  Json     // Array of approval levels with rules
+  isActive        Boolean  @default(true)
+  priority        Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  quotationApprovals QuotationApproval[]
+
+  @@index([isActive])
+}
+
+model QuotationApproval {
+  id                String          @id @default(cuid())
+  quotationId       String
+  workflowId        String
+  currentLevel      Int             @default(1)
+  status            ApprovalStatus  @default(PENDING)
+  requestedAt       DateTime        @default(now())
+  completedAt       DateTime?
+  requestedByUserId String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  // Relations
+  quotation         Quotation       @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  workflow          ApprovalWorkflow @relation(fields: [workflowId], references: [id])
+  requestedBy       User?           @relation("ApprovalRequestedBy", fields: [requestedByUserId], references: [id])
+  steps             ApprovalStep[]
+
+  @@index([quotationId])
+  @@index([status])
+}
+
+model ApprovalStep {
+  id              String         @id @default(cuid())
+  approvalId      String
+  level           Int
+  approverUserId  String
+  status          ApprovalStatus @default(PENDING)
+  comments        String?
+  approvedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  // Relations
+  approval        QuotationApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+  approver        User              @relation(fields: [approverUserId], references: [id])
+
+  @@index([approvalId])
+  @@index([approverUserId])
+  @@index([status])
 }
