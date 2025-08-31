@@ -348,4 +348,8 @@ export class RbacService {
     const userPermissions = await this.getUserPermissions(userId);
     return userPermissions.some(p => p.resource === resource && p.action === action);
   }
+
+  async hasRole(userRoles: string[], requiredRoles: string[]): Promise<boolean> {
+    return userRoles.some(role => requiredRoles.includes(role));
+  }
 }

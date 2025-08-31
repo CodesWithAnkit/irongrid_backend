@@ -21,6 +21,8 @@ import {
 } from './dto/product-actions.dto';
 import { Prisma, Currency, CustomerType } from '@prisma/client';
 
+type CategoryWithRelations = Prisma.CategoryGetPayload<{ include: { parent: true, children: true, products: true } }>;
+
 @Injectable()
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -170,10 +172,15 @@ export class ProductsService {
 
     return {
       data: enrichedProducts,
-      total,
-      page,
-      limit,
-      totalPages
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: totalPages > page,
+        hasPrev: page > 1
+      },
+      timestamp: new Date().toISOString()
     };
   }
 
@@ -364,23 +371,22 @@ export class ProductsService {
   async getCategories(): Promise<CategoryResponseDto[]> {
     const categories = await this.prisma.category.findMany({
       where: { isActive: true },
-      include: {
-        parent: true,
-        children: {
-          where: { isActive: true }
-        },
-        products: {
-          where: { isActive: true },
-          select: { id: true }
-        }
-      },
-      orderBy: { name: 'asc' }
+      include: { 
+        parent: true, 
+        children: { 
+          include: { 
+            parent: true, 
+            children: true, 
+            products: true 
+          } 
+        }, 
+        products: true 
+      }
     });
 
-    return categories.map(category => ({
-      ...category,
-      productCount: category.products.length
-    })) as CategoryResponseDto[];
+    const mappedCategories = categories.map(category => this.mapCategoryToDto(category));
+    console.log('Mapped categories:', JSON.stringify(mappedCategories, null, 2)); // Log for verification
+    return mappedCategories;
   }
 
   /**
@@ -399,7 +405,8 @@ export class ProductsService {
     // Validate parent category if provided
     if (dto.parentId) {
       const parentCategory = await this.prisma.category.findUnique({
-        where: { id: dto.parentId }
+        where: { id: dto.parentId },
+        include: { parent: true, children: true, products: true }
       });
 
       if (!parentCategory) {
@@ -417,20 +424,20 @@ export class ProductsService {
         description: dto.description,
         parentId: dto.parentId
       },
-      include: {
-        parent: true,
-        children: true,
-        products: {
-          where: { isActive: true },
-          select: { id: true }
-        }
+      include: { 
+        parent: true, 
+        children: { 
+          include: { 
+            parent: true, 
+            children: true, 
+            products: true 
+          } 
+        }, 
+        products: true 
       }
     });
 
-    return {
-      ...category,
-      productCount: category.products.length
-    } as CategoryResponseDto;
+    return this.mapCategoryToDto(category);
   }
 
   /**
@@ -438,7 +445,8 @@ export class ProductsService {
    */
   async updateCategory(id: string, dto: UpdateCategoryDto): Promise<CategoryResponseDto> {
     const existingCategory = await this.prisma.category.findUnique({
-      where: { id }
+      where: { id },
+      include: { parent: true, children: true, products: true }
     });
 
     if (!existingCategory) {
@@ -481,20 +489,20 @@ export class ProductsService {
         ...dto,
         updatedAt: new Date()
       },
-      include: {
-        parent: true,
-        children: true,
-        products: {
-          where: { isActive: true },
-          select: { id: true }
-        }
+      include: { 
+        parent: true, 
+        children: { 
+          include: { 
+            parent: true, 
+            children: true, 
+            products: true 
+          } 
+        }, 
+        products: true 
       }
     });
 
-    return {
-      ...updatedCategory,
-      productCount: updatedCategory.products.length
-    } as CategoryResponseDto;
+    return this.mapCategoryToDto(updatedCategory);
   }
 
   /**
@@ -720,11 +728,16 @@ export class ProductsService {
       }),
       this.prisma.category.findMany({
         where: { isActive: true },
-        include: {
-          products: {
-            where: { isActive: true },
-            select: { basePrice: true }
-          }
+        include: { 
+          parent: true, 
+          children: { 
+            include: { 
+              parent: true, 
+              children: true, 
+              products: true 
+            } 
+          }, 
+          products: true 
         }
       })
     ]);
@@ -758,8 +771,8 @@ export class ProductsService {
     );
 
     const categoryBreakdownFormatted = categoryBreakdown.map(category => ({
-      category: category as CategoryResponseDto,
-      productCount: category.products.length,
+      category: this.mapCategoryToDto(category),
+      productCount: category.products ? category.products.length : 0,
       totalValue: category.products.reduce((sum, product) => sum + Number(product.basePrice), 0)
     }));
 
@@ -773,6 +786,52 @@ export class ProductsService {
       categoryBreakdown: categoryBreakdownFormatted,
       priceDistribution
     };
+  }
+
+  /**
+   * Get analytics for a specific product
+   */
+  async getProductAnalytics(id: string, filters: any): Promise<ProductAnalyticsDto> {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: {
+        orderItems: { include: { order: true } },
+        quotationItems: { include: { quotation: true } }
+      }
+    });
+
+    if (!product) {
+      throw new NotFoundException(`Product with ID ${id} not found`);
+    }
+
+    // Placeholder for full DTO fields; implement based on actual data
+    return {
+      productId: id,
+      totalQuotations: product.quotationItems.length,
+      approvedQuotations: 0, // Assume 0 or compute from filters if available
+      conversionRate: 0, // Compute if data available
+      totalQuantityQuoted: product.quotationItems.reduce((sum, item) => sum + item.quantity, 0),
+      totalQuantityOrdered: product.orderItems.reduce((sum, item) => sum + item.quantity, 0),
+      averageQuotationValue: 0, // Compute from quotations
+      totalRevenue: product.orderItems.reduce((sum, item) => sum + (item.quantity * Number(item.unitPrice || product.basePrice)), 0),
+      profitMargin: 0, // Assume 0 or compute
+      monthlyTrends: [], // Implement if filters provide date range
+      topCustomers: [], // Implement if data available
+      inventoryAnalysis: {
+        currentStock: product.inventoryCount || 0,
+        averageMonthlyUsage: 0, // Compute from historical data
+        stockoutRisk: 'LOW', // Placeholder, compute based on logic
+        reorderPoint: 10, // Example value, should be configurable
+      },
+      totalProducts: 0, // This seems global; may need adjustment
+      activeProducts: 0, // Global field, potentially misplaced
+      outOfStockProducts: 0, // Global, not product-specific
+      lowStockProducts: 0, // Global, not product-specific
+      averagePrice: 0, // Global, not product-specific
+      topSellingProducts: [], // Global, not product-specific
+      categoryBreakdown: [], // Global, not product-specific
+      priceDistribution: [], // Global, not product-specific
+    } as ProductAnalyticsDto;
   }
 
   /**
@@ -850,6 +909,13 @@ export class ProductsService {
   }
 
   /**
+   * Import products
+   */
+  async importProducts(importData: any): Promise<any> {
+    throw new Error('Import functionality not implemented');
+  }
+
+  /**
    * Enrich product data with computed fields
    */
   private enrichProductData(product: any): ProductResponseDto {
@@ -867,5 +933,23 @@ export class ProductsService {
     }
 
     return enriched;
+  }
+
+  /**
+   * Recursive mapping function for categories
+   */
+  private mapCategoryToDto(category: CategoryWithRelations): CategoryResponseDto {
+    return {
+      id: category.id,
+      name: category.name,
+      description: category.description,
+      parentId: category.parentId ?? undefined,
+      parent: category.parent ? this.mapCategoryToDto(category.parent as CategoryWithRelations) : undefined,
+      children: category.children ? category.children.map(child => this.mapCategoryToDto(child as CategoryWithRelations)) : [],
+      isActive: category.isActive,
+      createdAt: category.createdAt,
+      updatedAt: category.updatedAt,
+      productCount: category.products ? category.products.length : 0
+    } as CategoryResponseDto;
   }
 }

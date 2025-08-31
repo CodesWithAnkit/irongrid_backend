@@ -6,10 +6,9 @@ import { RbacService } from './rbac.service';
 export class RbacGuard implements CanActivate {
   constructor(private reflector: Reflector, private rbac: RbacService) {}
 
-  canActivate(context: ExecutionContext): boolean {
-    const roles = this.reflector.get<string[]>('roles', context.getHandler()) || [];
-    const { user } = context.switchToHttp().getRequest();
-    const userRoles = (user?.roles || []) as string[];
-    return roles.length ? this.rbac.hasRole(userRoles, roles) : true;
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const roles = this.reflector.get<string[]>('roles', context.getHandler());
+    const user = context.switchToHttp().getRequest().user;
+    return roles.length ? await this.rbac.hasRole(user.roles, roles).then((result) => result) : true;
   }
 }

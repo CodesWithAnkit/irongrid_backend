@@ -22,7 +22,8 @@ import {
   ApiSearchQuery,
   ApiDateRangeQuery,
 } from '../common/decorators/api-response.decorator';
-import { JoiValidation, ValidationSchemas } from '../common/validation/schemas';
+import { ValidationSchemas } from '../common/validation/schemas';
+import { JoiValidation } from 'src/common/pipes/joi-validation.pipe';
 
 @ApiTags('Products')
 @ApiBearerAuth('JWT-auth')

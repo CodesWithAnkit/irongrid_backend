@@ -122,7 +122,7 @@ export class UpdateCustomerDto {
   @ApiPropertyOptional({
     description: 'Type of customer business',
     enum: CustomerType,
-    example: CustomerType.LARGE_ENTERPRISE
+    example: CustomerType.ENTERPRISE
   })
   @IsOptional()
   @IsEnum(CustomerType)

@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 
-interface DatabaseMetrics {
+export interface DatabaseMetrics {
   connectionPool: {
     active: number;
     idle: number;

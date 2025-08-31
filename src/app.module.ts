@@ -19,6 +19,7 @@ import { FilesModule } from './files/files.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PdfModule } from './pdf/pdf.module';
 import { EmailModule } from './email/email.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { DatabaseModule } from './common/database.module';
 import { BullModule } from '@nestjs/bull';
 import { RateLimitMiddleware } from './common/middleware/rate-limit.middleware';
@@ -47,6 +48,7 @@ import { DatabaseAdminController } from './common/controllers/database-admin.con
     NotificationsModule,
     PdfModule,
     EmailModule,
+    AnalyticsModule,
     DatabaseModule,
   ],
   controllers: [AppController, DatabaseAdminController],

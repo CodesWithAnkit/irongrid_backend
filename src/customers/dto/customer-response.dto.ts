@@ -161,3 +161,64 @@ export class CustomerResponseDto {
   })
   segments?: string[];
 }
+
+export class CustomerInteractionDto {
+  id: string;
+  createdAt: Date;
+  user: { id: string; firstName: string; lastName: string; email: string };
+  type: string;
+  subject: string;
+  description: string;
+  scheduledAt?: Date;
+  completedAt?: Date;
+}
+
+export class CustomerSegmentDto {
+  segment: string;
+  count: number;
+  totalValue: number;
+  averageValue: number;
+  customers: CustomerResponseDto[];
+}
+
+export class CustomerAnalyticsDto {
+  totalCustomers: number;
+  activeCustomers: number;
+  newCustomersThisMonth: number;
+  averageLifetimeValue: number;
+  topCustomersByValue: any[];
+  segmentBreakdown: Record<string, number>;
+  monthlyGrowth: any[];
+}
+
+export class ImportResultDto {
+  totalProcessed: number;
+  successfulImports: number;
+  failedImports: number;
+  errors: string[];
+  duplicatesFound: number;
+  duplicatesSkipped: number;
+}
+
+export class PaginatedCustomersResponseDto {
+  @ApiProperty({ type: [CustomerResponseDto] }) data: CustomerResponseDto[];
+  @ApiProperty() total: number;
+  @ApiProperty() page: number;
+  @ApiProperty() limit: number;
+  @ApiProperty() totalPages: number;
+}
+
+export class CustomerSpecificAnalyticsDto {
+  @ApiProperty({ description: 'Customer unique identifier' })
+  customerId: string;
+
+  @ApiProperty({ description: 'Lifetime value of the customer' })
+  lifetimeValue: number;
+
+  @ApiProperty({ description: 'Total number of quotations' })
+  totalQuotations: number;
+
+  @ApiProperty({ description: 'Total number of interactions' })
+  totalInteractions: number;
+  // Add more properties as needed based on requirements
+}

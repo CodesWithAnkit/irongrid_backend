@@ -97,7 +97,7 @@ describe('AuthService', () => {
 
   describe('validateUser', () => {
     it('should validate user with correct credentials', async () => {
-      prismaService.user.findUnique.mockResolvedValue(mockUser as any);
+      (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
       mockedBcrypt.compare.mockResolvedValue(true as never);
 
       const result = await service.validateUser('test@example.com', 'password');
@@ -110,7 +110,7 @@ describe('AuthService', () => {
     });
 
     it('should throw UnauthorizedException for non-existent user', async () => {
-      prismaService.user.findUnique.mockResolvedValue(null);
+      (prismaService.user.findUnique as any).mockResolvedValue(null);
 
       await expect(
         service.validateUser('nonexistent@example.com', 'password')
@@ -119,7 +119,7 @@ describe('AuthService', () => {
 
     it('should throw UnauthorizedException for inactive user', async () => {
       const inactiveUser = { ...mockUser, isActive: false };
-      prismaService.user.findUnique.mockResolvedValue(inactiveUser as any);
+      (prismaService.user.findUnique as any).mockResolvedValue(inactiveUser as any);
 
       await expect(
         service.validateUser('test@example.com', 'password')
@@ -127,7 +127,7 @@ describe('AuthService', () => {
     });
 
     it('should throw UnauthorizedException for incorrect password', async () => {
-      prismaService.user.findUnique.mockResolvedValue(mockUser as any);
+      (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
       mockedBcrypt.compare.mockResolvedValue(false as never);
 
       await expect(
@@ -163,7 +163,7 @@ describe('AuthService', () => {
 
   describe('login', () => {
     it('should login user successfully', async () => {
-      prismaService.user.findUnique.mockResolvedValue(mockUser as any);
+      (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
       mockedBcrypt.compare.mockResolvedValue(true as never);
       
       configService.get.mockImplementation((key: string) => {
@@ -203,7 +203,7 @@ describe('AuthService', () => {
 
   describe('forgotPassword', () => {
     it('should handle forgot password for existing user', async () => {
-      prismaService.user.findUnique.mockResolvedValue(mockUser as any);
+      (prismaService.user.findUnique as any).mockResolvedValue(mockUser as any);
       usersService.setPasswordResetToken.mockResolvedValue(undefined);
       prismaService.auditLog.create.mockResolvedValue({} as any);
 
@@ -217,7 +217,7 @@ describe('AuthService', () => {
     });
 
     it('should handle forgot password for non-existent user silently', async () => {
-      prismaService.user.findUnique.mockResolvedValue(null);
+      (prismaService.user.findUnique as any).mockResolvedValue(null);
 
       await service.forgotPassword('nonexistent@example.com');
 
@@ -226,7 +226,7 @@ describe('AuthService', () => {
 
     it('should throw BadRequestException for inactive user', async () => {
       const inactiveUser = { ...mockUser, isActive: false };
-      prismaService.user.findUnique.mockResolvedValue(inactiveUser as any);
+      (prismaService.user.findUnique as any).mockResolvedValue(inactiveUser as any);
 
       await expect(
         service.forgotPassword('test@example.com')

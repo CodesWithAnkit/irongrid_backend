@@ -8,6 +8,7 @@ import {
   ApiBody,
   ApiBearerAuth,
   ApiExtraModels,
+  ApiResponse
 } from '@nestjs/swagger';
 import { QuotationTemplateService } from '../services/quotation-template.service';
 import { 
@@ -25,8 +26,6 @@ import {
   ApiPaginatedResponse, 
   ApiAuthenticatedOperation,
 } from '../../common/decorators/api-response.decorator';
-import { JoiValidation, ValidationSchemas } from '../../common/validation/schemas';
-
 @ApiTags('Quotation Templates')
 @ApiBearerAuth('JWT-auth')
 @ApiExtraModels(QuotationTemplateResponseDto, PaginatedQuotationTemplatesResponseDto, CreateQuotationTemplateDto)
@@ -345,7 +344,7 @@ export class QuotationTemplateController {
     'List User Bulk Jobs',
     'Retrieve all bulk quotation jobs created by the current user.'
   )
-  @ApiStandardResponse([BulkQuotationJobResponseDto], 'Bulk jobs retrieved successfully')
+  @ApiResponse({ status: 200, description: 'Bulk jobs retrieved successfully', type: [BulkQuotationJobResponseDto] })
   getUserBulkJobs(@Req() req: any) {
     const payload = req.user as { sub: string };
     return this.templateService.getUserBulkQuotationJobs(payload?.sub);

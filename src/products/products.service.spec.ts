@@ -6,6 +6,7 @@ import { Currency, CustomerType } from '@prisma/client';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductFiltersDto } from './dto/product-filters.dto';
+import { ProductAnalyticsDto } from './dto/product-response.dto';
 
 describe('ProductsService', () => {
   let service: ProductsService;
@@ -747,6 +748,25 @@ describe('ProductsService', () => {
       expect(result.success).toBe(1);
       expect(result.failed).toBe(1);
       expect(result.errors).toHaveLength(1);
+    });
+  });
+
+  describe('getProductAnalytics', () => {
+    it('should return product analytics for a given product ID', async () => {
+      const mockProductWithRelations = {
+        id: 'product-1',
+        quotationItems: [{ quantity: 5 }, { quantity: 3 }],
+        orderItems: [{ quantity: 10, unitPrice: 100 }],
+        inventoryCount: 20,
+        basePrice: 100,
+      };
+      mockPrismaService.product.findUnique.mockResolvedValue(mockProductWithRelations);
+      mockPrismaService.product.findUnique.mockResolvedValue(mockProductWithRelations);
+      const result = await service.getProductAnalytics('product-1', {});
+      expect(result.productId).toBe('product-1');
+      expect(result.totalQuotations).toBe(8); // Sum of quotationItems quantities
+      expect(result.totalQuantityOrdered).toBe(10);
+      expect(result.totalRevenue).toBe(1000); // 10 * 100
     });
   });
 });

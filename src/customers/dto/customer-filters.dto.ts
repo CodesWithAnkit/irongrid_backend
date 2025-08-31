@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { CustomerType } from '@prisma/client';
+import { CustomerType, PaymentTerms } from '@prisma/client';
 import { 
   IsOptional, 
   IsEnum, 
@@ -41,6 +41,17 @@ export class CustomerFiltersDto {
   limit?: number = 20;
 
   @ApiPropertyOptional({
+    description: 'Offset for pagination',
+    example: 0,
+    minimum: 0
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value, 10))
+  @IsInt()
+  @Min(0)
+  offset?: number;
+
+  @ApiPropertyOptional({
     description: 'Field to sort by',
     example: 'createdAt',
     default: 'createdAt'
@@ -74,7 +85,7 @@ export class CustomerFiltersDto {
   @ApiPropertyOptional({
     description: 'Filter by customer business type',
     enum: CustomerType,
-    example: CustomerType.LARGE_ENTERPRISE
+    example: CustomerType.ENTERPRISE
   })
   @IsOptional()
   @IsEnum(CustomerType)
@@ -88,6 +99,15 @@ export class CustomerFiltersDto {
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Filter by payment terms',
+    enum: PaymentTerms,
+    example: PaymentTerms.NET_30
+  })
+  @IsOptional()
+  @IsEnum(PaymentTerms)
+  paymentTerms?: PaymentTerms;
 
   @ApiPropertyOptional({
     description: 'Filter by customer city',
@@ -108,6 +128,16 @@ export class CustomerFiltersDto {
   @IsString()
   @MaxLength(100)
   state?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by customer country',
+    example: 'India',
+    maxLength: 100
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  country?: string;
 
   @ApiPropertyOptional({
     description: 'Filter customers with credit limit greater than or equal to this value',

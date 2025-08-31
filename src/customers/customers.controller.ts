@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards, UsePipes } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards, UsePipes, Req } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { 
   ApiTags, 
@@ -12,7 +12,7 @@ import {
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { CustomerFiltersDto } from './dto/customer-filters.dto';
-import { CustomerResponseDto, PaginatedCustomersResponseDto } from './dto/customer-response.dto';
+import { CustomerResponseDto, PaginatedCustomersResponseDto, CustomerSpecificAnalyticsDto } from './dto/customer-response.dto';
 import { CustomersService } from './customers.service';
 import { 
   ApiStandardResponse, 
@@ -22,11 +22,14 @@ import {
   ApiSearchQuery,
   ApiDateRangeQuery,
 } from '../common/decorators/api-response.decorator';
-import { JoiValidation, ValidationSchemas } from '../common/validation/schemas';
+import { ValidationSchemas } from '../common/validation/schemas';
+import { JoiValidation } from 'src/common/pipes/joi-validation.pipe';
+import { Request } from 'express';
+import { CreateInteractionDto } from './dto/customer-actions.dto';
 
 @ApiTags('Customers')
 @ApiBearerAuth('JWT-auth')
-@ApiExtraModels(CustomerResponseDto, PaginatedCustomersResponseDto, CreateCustomerDto, UpdateCustomerDto)
+@ApiExtraModels(CustomerResponseDto, PaginatedCustomersResponseDto, CreateCustomerDto, UpdateCustomerDto, CustomerSpecificAnalyticsDto)
 @Controller('customers')
 @UseGuards(AuthGuard('jwt'))
 export class CustomersController {
@@ -221,7 +224,8 @@ export class CustomersController {
     description: 'Filter by quotation status'
   })
   @ApiStandardResponse(Object, 'Customer quotations retrieved successfully')
-  getCustomerQuotations(@Param('id') id: string, @Query() filters: any) {
+  async getCustomerQuotations(@Param('id') id: string, @Query() filters: any) {
+    console.log(`Controller: Fetching quotations for ID ${id} with filters`, filters);
     return this.customers.getCustomerQuotations(id, filters);
   }
 
@@ -237,7 +241,7 @@ export class CustomersController {
     example: 'cm1cust123abc456def789'
   })
   @ApiDateRangeQuery()
-  @ApiStandardResponse(Object, 'Customer analytics retrieved successfully')
+  @ApiStandardResponse(CustomerSpecificAnalyticsDto, 'Customer analytics retrieved successfully')
   getCustomerAnalytics(@Param('id') id: string, @Query() filters: any) {
     return this.customers.getCustomerAnalytics(id, filters);
   }
@@ -279,8 +283,9 @@ export class CustomersController {
     }
   })
   @ApiStandardResponse(Object, 'Interaction logged successfully')
-  logInteraction(@Param('id') id: string, @Body() interactionData: any) {
-    return this.customers.logInteraction(id, interactionData);
+  logInteraction(@Param('id') id: string, @Body() body: CreateInteractionDto, @Req() req: Request) {
+    const interactionDto: CreateInteractionDto = { ...body, customerId: id };
+    return this.customers.createInteraction(interactionDto, (req.user as any).id);
   }
 
   @Post('import')

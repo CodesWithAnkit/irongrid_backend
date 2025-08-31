@@ -7,9 +7,11 @@ import {
   IsString,
   MaxLength,
   IsDateString,
-  IsInt
+  IsInt,
+  IsEnum
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { Currency } from '@prisma/client';
 
 export class ProductFiltersDto {
   // Pagination
@@ -67,6 +69,49 @@ export class ProductFiltersDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by SKU', example: 'SKU123' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  sku?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by product name', example: 'CNC lathe machine' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  name?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by product description',
+    example: 'High precision CNC lathe machine',
+    maxLength: 255
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  description?: string;
+
+
+
+  @ApiPropertyOptional({
+    description: 'Filter by currency',
+    example: 'INR',
+    enum: Currency
+  })
+  @IsOptional()
+  @IsEnum(Currency)
+  currency?: Currency;
+
+  @ApiPropertyOptional({
+    description: 'Filter by product base price',
+    minimum: 0
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseFloat(value))
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  offset?: number;
 
   // Filters
   @ApiPropertyOptional({

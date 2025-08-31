@@ -25,10 +25,14 @@ describe('CustomersService', () => {
     customerInteraction: {
       findMany: jest.fn(),
       create: jest.fn(),
+      count: jest.fn(),
     },
     order: {
       aggregate: jest.fn(),
     },
+    quotation: {
+      count: jest.fn(),
+    }
   };
 
   const mockCustomer = {
@@ -581,6 +585,33 @@ describe('CustomersService', () => {
       expect(result.success).toBe(1);
       expect(result.failed).toBe(1);
       expect(result.errors).toHaveLength(1);
+    });
+  });
+
+  describe('getCustomerAnalytics', () => {
+    it('should return analytics for a valid customer ID', async () => {
+      const mockCustomerId = 'test-customer-id';
+      const mockCustomer = { id: mockCustomerId } as any;
+      const mockAnalytics = {
+        customerId: mockCustomerId,
+        lifetimeValue: 1000,
+        totalQuotations: 5,
+        totalInteractions: 3,
+      };
+
+      jest.spyOn(service, 'findOne').mockResolvedValue(mockCustomer);
+      jest.spyOn(service, 'calculateLifetimeValue').mockResolvedValue(1000);
+      (prismaService.order.aggregate as jest.Mock).mockResolvedValue({ _sum: { totalAmount: 1000 } });
+      (prismaService.quotation.count as jest.Mock).mockResolvedValue(5);
+      (prismaService.customerInteraction.count as jest.Mock).mockResolvedValue(3);
+
+      const result = await service.getCustomerAnalytics(mockCustomerId);
+      expect(result).toEqual(mockAnalytics);
+    });
+
+    it('should throw NotFoundException for invalid customer ID', async () => {
+      jest.spyOn(service, 'findOne').mockRejectedValue(new NotFoundException());
+      await expect(service.getCustomerAnalytics('invalid-id')).rejects.toThrow(NotFoundException);
     });
   });
 });

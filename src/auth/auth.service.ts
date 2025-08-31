@@ -118,15 +118,6 @@ export class AuthService {
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { 
-        id: true, 
-        email: true, 
-        firstName: true, 
-        lastName: true,
-        isActive: true,
-        lastLoginAt: true,
-        createdAt: true,
-      },
       include: {
         userRoles: {
           include: {
@@ -271,8 +262,8 @@ export class AuthService {
           action,
           resource,
           resourceId,
-          oldValues: oldValues ? JSON.stringify(oldValues) : null,
-          newValues: newValues ? JSON.stringify(newValues) : null,
+          oldValues: oldValues ? JSON.stringify(oldValues) : undefined,
+          newValues: newValues ? JSON.stringify(newValues) : undefined,
           ipAddress,
           userAgent,
         },

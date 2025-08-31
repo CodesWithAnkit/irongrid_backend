@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { Decimal } from 'decimal.js';
 import {
   User,
   Customer,
@@ -45,7 +46,7 @@ export class TestDataFactory {
       country: 'India',
       postalCode: faker.location.zipCode(),
       customerType: faker.helpers.enumValue(CustomerType),
-      creditLimit: faker.number.bigInt({ min: 10000, max: 1000000 }),
+      creditLimit: new Decimal(overrides.creditLimit ?? faker.number.float({ min: 10000, max: 1000000, fractionDigits: 2 })),
       paymentTerms: faker.helpers.enumValue(PaymentTerms),
       taxId: faker.string.alphanumeric(10),
       gstNumber: faker.string.alphanumeric(15),
@@ -71,7 +72,7 @@ export class TestDataFactory {
       name: faker.commerce.productName(),
       description: faker.commerce.productDescription(),
       categoryId: null,
-      basePrice: faker.number.bigInt({ min: 1000, max: 1000000 }),
+      basePrice: new Decimal(overrides.basePrice ?? faker.number.float({ min: 1000, max: 1000000, fractionDigits: 2 })),
       currency: Currency.INR,
       specifications: {
         weight: `${faker.number.int({ min: 10, max: 5000 })}kg`,
@@ -87,14 +88,14 @@ export class TestDataFactory {
   }
 
   static createQuotation(overrides: Partial<Quotation> = {}): Omit<Quotation, 'id' | 'createdAt' | 'updatedAt'> {
-    const subtotal = faker.number.bigInt({ min: 10000, max: 1000000 });
-    const discountAmount = faker.number.bigInt({ min: 0, max: Number(subtotal) * 0.1 });
-    const taxAmount = faker.number.bigInt({ min: 0, max: Number(subtotal) * 0.18 });
-    const totalAmount = BigInt(Number(subtotal) - Number(discountAmount) + Number(taxAmount));
+    const subtotal = new Decimal(overrides.subtotal ?? faker.number.float({ min: 10000, max: 1000000, fractionDigits: 2 }));
+    const discountAmount = new Decimal(overrides.discountAmount ?? faker.number.float({ min: 0, max: 100000, fractionDigits: 2 }));
+    const taxAmount = new Decimal(overrides.taxAmount ?? faker.number.float({ min: 0, max: 180000, fractionDigits: 2 }));
+    const totalAmount = new Decimal(overrides.totalAmount ?? subtotal.minus(discountAmount).plus(taxAmount));
 
     return {
       quotationNumber: `QUO-${faker.date.recent().getFullYear()}-${faker.string.numeric(6)}`,
-      customerId: faker.string.cuid(),
+      customerId: faker.string.uuid(),
       status: faker.helpers.enumValue(QuotationStatus),
       subtotal,
       discountAmount,
@@ -114,14 +115,14 @@ export class TestDataFactory {
 
   static createQuotationItem(overrides: Partial<QuotationItem> = {}): Omit<QuotationItem, 'id'> {
     const quantity = faker.number.int({ min: 1, max: 10 });
-    const unitPrice = faker.number.bigInt({ min: 1000, max: 100000 });
-    const discountPercentage = faker.number.bigInt({ min: 0, max: 20 });
-    const discountAmount = BigInt(Number(unitPrice) * quantity * Number(discountPercentage) / 100);
-    const lineTotal = BigInt(Number(unitPrice) * quantity - Number(discountAmount));
+    const unitPrice = new Decimal(overrides.unitPrice ?? faker.number.float({ min: 1000, max: 100000, fractionDigits: 2 }));
+    const discountPercentage = new Decimal(overrides.discountPercentage ?? faker.number.float({ min: 0, max: 20, fractionDigits: 2 }));
+    const discountAmount = new Decimal(overrides.discountAmount ?? unitPrice.times(quantity).times(discountPercentage).dividedBy(100));
+    const lineTotal = new Decimal(overrides.lineTotal ?? unitPrice.times(quantity).minus(discountAmount));
 
     return {
-      quotationId: faker.string.cuid(),
-      productId: faker.string.cuid(),
+      quotationId: faker.string.uuid(),
+      productId: faker.string.uuid(),
       quantity,
       unitPrice,
       discountPercentage,
@@ -137,15 +138,15 @@ export class TestDataFactory {
   }
 
   static createOrder(overrides: Partial<Order> = {}): Omit<Order, 'id' | 'createdAt' | 'updatedAt'> {
-    const subtotal = faker.number.bigInt({ min: 10000, max: 1000000 });
-    const discountAmount = faker.number.bigInt({ min: 0, max: Number(subtotal) * 0.1 });
-    const taxAmount = faker.number.bigInt({ min: 0, max: Number(subtotal) * 0.18 });
-    const totalAmount = BigInt(Number(subtotal) - Number(discountAmount) + Number(taxAmount));
+    const subtotal = new Decimal(overrides.subtotal ?? faker.number.float({ min: 10000, max: 1000000, fractionDigits: 2 }));
+    const discountAmount = new Decimal(overrides.discountAmount ?? faker.number.float({ min: 0, max: 100000, fractionDigits: 2 }));
+    const taxAmount = new Decimal(overrides.taxAmount ?? faker.number.float({ min: 0, max: 180000, fractionDigits: 2 }));
+    const totalAmount = new Decimal(overrides.totalAmount ?? subtotal.minus(discountAmount).plus(taxAmount));
 
     return {
       orderNumber: `ORD-${faker.date.recent().getFullYear()}-${faker.string.numeric(6)}`,
       quotationId: null,
-      customerId: faker.string.cuid(),
+      customerId: faker.string.uuid(),
       status: faker.helpers.enumValue(OrderStatus),
       subtotal,
       discountAmount,
@@ -162,13 +163,13 @@ export class TestDataFactory {
 
   static createOrderItem(overrides: Partial<OrderItem> = {}): Omit<OrderItem, 'id'> {
     const quantity = faker.number.int({ min: 1, max: 10 });
-    const unitPrice = faker.number.bigInt({ min: 1000, max: 100000 });
-    const discountAmount = faker.number.bigInt({ min: 0, max: Number(unitPrice) * quantity * 0.1 });
-    const lineTotal = BigInt(Number(unitPrice) * quantity - Number(discountAmount));
+    const unitPrice = new Decimal(overrides.unitPrice ?? faker.number.float({ min: 1000, max: 100000, fractionDigits: 2 }));
+    const discountAmount = new Decimal(overrides.discountAmount ?? unitPrice.times(quantity).times(10).dividedBy(100));
+    const lineTotal = new Decimal(overrides.lineTotal ?? unitPrice.times(quantity).minus(discountAmount));
 
     return {
-      orderId: faker.string.cuid(),
-      productId: faker.string.cuid(),
+      orderId: faker.string.uuid(),
+      productId: faker.string.uuid(),
       quantity,
       unitPrice,
       discountAmount,
@@ -194,8 +195,8 @@ export class TestDataFactory {
     return {
       recipientEmail: faker.internet.email(),
       subject: faker.lorem.sentence(),
-      templateId: faker.string.cuid(),
-      quotationId: faker.string.cuid(),
+      templateId: faker.string.uuid(),
+      quotationId: faker.string.uuid(),
       status: faker.helpers.arrayElement(['SENT', 'DELIVERED', 'OPENED', 'CLICKED', 'BOUNCED', 'FAILED']),
       messageId: faker.string.uuid(),
       errorMessage: null,
@@ -209,10 +210,10 @@ export class TestDataFactory {
 
   static createAuditLog(overrides: any = {}) {
     return {
-      userId: faker.string.cuid(),
+      userId: faker.string.uuid(),
       action: faker.helpers.arrayElement(['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT']),
       resource: faker.helpers.arrayElement(['USER', 'CUSTOMER', 'QUOTATION', 'ORDER', 'PRODUCT']),
-      resourceId: faker.string.cuid(),
+      resourceId: faker.string.uuid(),
       oldValues: { field: 'oldValue' },
       newValues: { field: 'newValue' },
       ipAddress: faker.internet.ip(),

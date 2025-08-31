@@ -27,7 +27,8 @@ import {
   ApiSearchQuery,
   ApiDateRangeQuery,
 } from '../common/decorators/api-response.decorator';
-import { JoiValidation, ValidationSchemas } from '../common/validation/schemas';
+import { ValidationSchemas } from '../common/validation/schemas';
+import { JoiValidation } from 'src/common/pipes/joi-validation.pipe';
 
 @ApiTags('Quotations')
 @ApiBearerAuth('JWT-auth')
@@ -269,7 +270,7 @@ export class QuotationsController {
   @ApiStandardResponse(Object, 'Email sent successfully')
   @UsePipes(JoiValidation(ValidationSchemas.SendQuotationEmail))
   sendEmail(@Param('id') id: string, @Body() dto: SendQuotationEmailDto) {
-    return this.email.sendQuotationEmail(id, dto.recipientEmail || '', dto);
+    return this.email.sendQuotationEmail(parseInt(id), dto.recipientEmail || '');
   }
 
   @Post(':id/pdf')
@@ -293,11 +294,11 @@ export class QuotationsController {
   @ApiStandardResponse(Object, 'PDF generated successfully')
   generatePdf(@Param('id') id: string, @Query('format') format?: string) {
     if ((format || '').toLowerCase() === 'html') {
-      return this.htmlPdf.generateQuotationPdfHtml(id).then((file: any) =>
+      return this.htmlPdf.generateQuotationPdfHtml(parseInt(id)).then((file: any) =>
         file && file.id ? { ...file, downloadUrl: `/api/files/${file.id}` } : file,
       );
     }
-    return this.pdf.generateQuotationPdf(id).then((file: any) =>
+    return this.pdf.generateQuotationPdf(parseInt(id)).then((file: any) =>
       file && file.id ? { ...file, downloadUrl: `/api/files/${file.id}` } : file,
     );
   }

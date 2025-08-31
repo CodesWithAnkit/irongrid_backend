@@ -9,6 +9,7 @@ import {
   CustomerInteractionDto,
   CustomerSegmentDto,
   CustomerAnalyticsDto,
+  CustomerSpecificAnalyticsDto,
   ImportResultDto
 } from './dto/customer-response.dto';
 import { 
@@ -201,6 +202,40 @@ export class CustomersService {
     }
 
     return this.enrichCustomerData(customer);
+  }
+
+  /**
+   * Get customer quotations
+   */
+  async getCustomerQuotations(id: string, filters: any): Promise<any> {
+    console.log(`Fetching quotations for customer ID: ${id} with filters:`, filters);
+    const customer = await this.prisma.customer.findUnique({
+      where: { id },
+    });
+
+    if (!customer) {
+      throw new NotFoundException(`Customer with ID ${id} not found`);
+    }
+
+    const whereClause: Prisma.QuotationWhereInput = { customerId: id };
+
+    if (filters.status) {
+      whereClause.status = filters.status;
+    }
+
+    const limit = filters.limit ? parseInt(filters.limit, 10) : 20;
+    const offset = filters.offset ? parseInt(filters.offset, 10) : 0;
+
+    const quotations = await this.prisma.quotation.findMany({
+      where: whereClause,
+      skip: offset,
+      take: limit,
+      orderBy: { createdAt: 'desc' }
+    });
+
+    const total = await this.prisma.quotation.count({ where: whereClause });
+
+    return { data: quotations, total, limit, offset };
   }
 
   /**
@@ -561,6 +596,34 @@ export class CustomersService {
       segmentBreakdown: segmentBreakdownMap,
       monthlyGrowth
     };
+  }
+
+  /**
+   * Get analytics for a specific customer
+   */
+  async getCustomerAnalytics(customerId: string, filters: any = {}): Promise<CustomerSpecificAnalyticsDto> {
+    const customer = await this.findOne(customerId);
+    if (!customer) {
+      throw new NotFoundException(`Customer with ID ${customerId} not found`);
+    }
+
+    const [orderTotal, quotationCount] = await Promise.all([
+      this.prisma.order.aggregate({
+        where: { customerId, status: { in: ['DELIVERED', 'PAID'] } },
+        _sum: { totalAmount: true }
+      }),
+      this.prisma.quotation.count({ where: { customerId } })
+    ]);
+
+    const lifetimeValue = await this.calculateLifetimeValue(customerId);
+    const interactionCount = await this.prisma.customerInteraction.count({ where: { customerId } });
+
+    return {
+      customerId,
+      lifetimeValue: Number(orderTotal._sum.totalAmount || 0),
+      totalQuotations: quotationCount,
+      totalInteractions: interactionCount,
+    } as CustomerSpecificAnalyticsDto;
   }
 
   /**

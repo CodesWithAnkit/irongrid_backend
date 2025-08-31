@@ -9,6 +9,7 @@ import { UnauthorizedException } from '@nestjs/common';
 describe('AuthService Integration', () => {
   let service: AuthService;
   let prismaService: PrismaService;
+  let jwtService: JwtService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -26,7 +27,7 @@ describe('AuthService Integration', () => {
           provide: ConfigService,
           useValue: {
             get: jest.fn().mockImplementation((key: string) => {
-              const config = {
+              const config: Record<string, string> = {
                 'JWT_ACCESS_SECRET': 'test-access-secret',
                 'JWT_REFRESH_SECRET': 'test-refresh-secret',
               };
@@ -48,6 +49,7 @@ describe('AuthService Integration', () => {
 
     service = module.get<AuthService>(AuthService);
     prismaService = module.get<PrismaService>(PrismaService);
+    jwtService = module.get<JwtService>(JwtService);
   });
 
   describe('issueTokens', () => {
@@ -72,13 +74,9 @@ describe('AuthService Integration', () => {
     });
 
     it('should throw UnauthorizedException for invalid token', async () => {
-      const jwtService = Test.createTestingModule({}).then(module => module.get(JwtService));
-      jest.spyOn(service as any, 'jwt').mockImplementation({
-        verify: jest.fn().mockImplementation(() => {
-          throw new Error('Invalid token');
-        }),
+      jest.spyOn(jwtService, 'verify').mockImplementation(() => {
+        throw new Error('Invalid token');
       });
-
       await expect(service.verifyToken('invalid-token')).rejects.toThrow(UnauthorizedException);
     });
   });

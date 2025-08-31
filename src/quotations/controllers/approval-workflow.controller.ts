@@ -21,6 +21,7 @@ import {
 import { 
   ApiStandardResponse, 
   ApiAuthenticatedOperation,
+  ApiPaginatedResponse,
 } from '../../common/decorators/api-response.decorator';
 
 @ApiTags('Approval Workflows')
@@ -112,7 +113,7 @@ export class ApprovalWorkflowController {
     'List Approval Workflows',
     'Retrieve all approval workflows ordered by priority and creation date.'
   )
-  @ApiStandardResponse([ApprovalWorkflowResponseDto], 'Workflows retrieved successfully')
+  @ApiPaginatedResponse(ApprovalWorkflowResponseDto, 'Workflows retrieved successfully')
   listWorkflows() {
     return this.approvalService.findAllWorkflows();
   }
@@ -282,7 +283,7 @@ export class ApprovalWorkflowController {
     'Get My Pending Approvals',
     'Retrieve all quotation approvals pending action from the current user.'
   )
-  @ApiStandardResponse([QuotationApprovalResponseDto], 'Pending approvals retrieved successfully')
+  @ApiStandardResponse(QuotationApprovalResponseDto, 'Pending approvals retrieved successfully')
   getMyPendingApprovals(@Req() req: any) {
     const payload = req.user as { sub: string };
     return this.approvalService.getPendingApprovalsForUser(payload?.sub);

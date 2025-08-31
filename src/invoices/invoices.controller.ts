@@ -13,7 +13,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery }
 import { Response } from 'express';
 import { InvoicesService, CreateInvoiceRequest } from './invoices.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { GetUser } from '../auth/decorators/get-user.decorator';
+import { UpdateInvoiceStatusDto } from './dto/update-invoice-status.dto';
 
 @ApiTags('Invoices')
 @ApiBearerAuth()
@@ -70,8 +70,8 @@ export class InvoicesController {
     
     res.status(HttpStatus.OK).send(pdfBuffer);
   }
-} 
- @Post(':id/send')
+
+  @Post(':id/send')
   @ApiOperation({ 
     summary: 'Send invoice via email',
     description: 'Sends invoice PDF to customer via email.'
@@ -81,9 +81,9 @@ export class InvoicesController {
   @ApiResponse({ status: 404, description: 'Invoice not found' })
   async sendInvoice(
     @Param('id') id: string,
-    @Body() body: { recipientEmail?: string }
+    @Body() body: { recipientEmail: string }
   ) {
-    await this.invoicesService.sendInvoiceEmail(id, body.recipientEmail);
+    await this.invoicesService.sendInvoiceEmail(id, body.recipientEmail || 'default@email.com');
     return { message: 'Invoice sent successfully' };
   }
 
@@ -97,9 +97,9 @@ export class InvoicesController {
   @ApiResponse({ status: 404, description: 'Invoice not found' })
   async updateInvoiceStatus(
     @Param('id') id: string,
-    @Body() body: { status: 'DRAFT' | 'SENT' | 'PAID' | 'OVERDUE' | 'CANCELLED' }
+    @Body() updateDto: UpdateInvoiceStatusDto
   ) {
-    return this.invoicesService.updateInvoiceStatus(id, body.status);
+    return this.invoicesService.updateInvoiceStatus(id, updateDto.status);
   }
 
   @Get('analytics/overview')

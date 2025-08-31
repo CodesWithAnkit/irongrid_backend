@@ -72,6 +72,12 @@ export class ProductResponseDto {
   currency: Currency;
 
   @ApiPropertyOptional({
+    description: 'Computed effective price after any discounts or rules',
+    example: 225000
+  })
+  effectivePrice?: number;
+
+  @ApiPropertyOptional({
     description: 'Product specifications as key-value pairs',
     example: {
       power: '15 KW',
@@ -97,6 +103,12 @@ export class ProductResponseDto {
     example: 5
   })
   inventoryCount?: number;
+
+  @ApiPropertyOptional({
+    description: 'Whether the product is in stock based on inventory count',
+    example: true
+  })
+  isInStock?: boolean;
 
   @ApiProperty({
     description: 'Minimum order quantity',
@@ -228,6 +240,23 @@ export class ProductResponseDto {
     name: string;
     basePrice: number;
   }>;
+
+  @ApiPropertyOptional({
+    description: 'Total quantity sold of this product',
+    example: 100
+  })
+  totalSold?: number;
+}
+
+export class PricingCalculationDto {
+  @ApiProperty({ description: 'Product identifier' }) productId: string;
+  @ApiPropertyOptional({ description: 'Customer identifier' }) customerId?: string;
+  @ApiProperty({ description: 'Quantity for pricing calculation' }) quantity: number;
+  @ApiProperty({ description: 'Base price of the product' }) basePrice: number;
+  @ApiProperty({ description: 'Applicable pricing rules' }) applicableRules: any[];
+  @ApiProperty({ description: 'Final calculated price' }) finalPrice: number;
+  @ApiProperty({ description: 'Total discount applied' }) totalDiscount: number;
+  @ApiProperty({ description: 'Discount percentage' }) discountPercentage: number;
 }
 
 export class PaginatedProductsResponseDto {
@@ -374,6 +403,138 @@ export class ProductAnalyticsDto {
     averageMonthlyUsage: number;
     stockoutRisk: 'LOW' | 'MEDIUM' | 'HIGH';
     reorderPoint: number;
-    lastRestocked: Date;
   };
+
+  @ApiProperty({
+    description: 'Total number of products in the system',
+    example: 100
+  })
+  totalProducts: number;
+
+  @ApiProperty({
+    description: 'Number of active products',
+    example: 80
+  })
+  activeProducts: number;
+
+  @ApiProperty({
+    description: 'Number of out-of-stock products',
+    example: 15
+  })
+  outOfStockProducts: number;
+
+  @ApiProperty({
+    description: 'Number of low-stock products',
+    example: 10
+  })
+  lowStockProducts: number;
+
+  @ApiProperty({
+    description: 'Average price of products',
+    example: 25000
+  })
+  averagePrice: number;
+
+  @ApiProperty({
+    description: 'Top selling products data',
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        product: { type: 'object' },
+        totalSold: { type: 'number' },
+        revenue: { type: 'number' }
+      }
+    }
+  })
+  topSellingProducts: Array<{ product: any; totalSold: number; revenue: number }>;
+
+  @ApiProperty({
+    description: 'Category breakdown data',
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        category: { type: 'object' },
+        productCount: { type: 'number' },
+        totalValue: { type: 'number' }
+      }
+    }
+  })
+  categoryBreakdown: Array<{ category: any; productCount: number; totalValue: number }>;
+
+  @ApiProperty({
+    description: 'Price distribution data',
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        range: { type: 'string' },
+        count: { type: 'number' }
+      }
+    }
+  })
+  priceDistribution: Array<{ range: string; count: number }>;
+}
+
+export class CategoryResponseDto {
+  @ApiProperty({
+    description: 'Category identifier',
+    example: 'cm1cat123abc456def789'
+  })
+  id: string;
+
+  @ApiProperty({
+    description: 'Category name',
+    example: 'CNC Machines'
+  })
+  name: string;
+
+  @ApiPropertyOptional({
+    description: 'Category description',
+    example: 'Computer Numerical Control machines for precision manufacturing'
+  })
+  description?: string;
+
+  @ApiPropertyOptional({
+    description: 'Parent category ID for hierarchical structure',
+    example: 'cm1cat456def789abc123'
+  })
+  parentId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Parent category information',
+    type: () => CategoryResponseDto
+  })
+  parent?: CategoryResponseDto;
+
+  @ApiPropertyOptional({
+    description: 'Child categories',
+    type: [CategoryResponseDto]
+  })
+  children?: CategoryResponseDto[];
+
+  @ApiProperty({
+    description: 'Whether the category is active',
+    example: true
+  })
+  isActive: boolean;
+
+  @ApiProperty({
+    description: 'Category creation timestamp',
+    example: '2024-01-15T10:30:00Z'
+  })
+  createdAt: Date;
+
+  @ApiProperty({
+    description: 'Last update timestamp',
+    example: '2024-01-20T14:45:00Z'
+  })
+  updatedAt: Date;
+
+  @ApiProperty({
+    description: 'Number of active products in this category',
+    example: 15
+  })
+  productCount: number;
 }
