@@ -15,7 +15,7 @@ export class FilesController {
 
   @Get(':id')
   async download(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
-    const file = await this.files.getFileRecord(id);
+    const file = await this.files.getFileRecord(id.toString());
     if (!file) throw new NotFoundException('File not found');
 
     res.setHeader('Content-Type', file.mimeType);

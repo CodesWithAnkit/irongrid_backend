@@ -9,9 +9,9 @@ export class PdfService {
   constructor(private prisma: PrismaService, private files: FilesService) {}
 
   async generateQuotationPdf(quotationId: number) {
-    const quotation = await this.prisma.quotation.findUnique({
-      where: { id: quotationId },
-      include: { items: { include: { product: true } }, customer: true },
+    const quotation: any = await this.prisma.quotation.findUnique({
+      where: { id: quotationId.toString() },
+      include: { customer: true, items: { include: { product: true } } },
     });
     if (!quotation) throw new NotFoundException('Quotation not found');
 
@@ -60,11 +60,11 @@ export class PdfService {
 
     page.drawText(`Subtotal: ${quotation.subtotal.toString()}`, { x: 50, y, size: fontSize, font });
     y -= 16;
-    page.drawText(`Discount: ${quotation.discountTotal.toString()}`, { x: 50, y, size: fontSize, font });
+    page.drawText(`Discount: ${quotation.discountAmount.toString()}`, { x: 50, y, size: fontSize, font });
     y -= 16;
-    page.drawText(`Tax: ${quotation.taxTotal.toString()}`, { x: 50, y, size: fontSize, font });
+    page.drawText(`Tax: ${quotation.taxAmount.toString()}`, { x: 50, y, size: fontSize, font });
     y -= 16;
-    page.drawText(`Total: ${quotation.total.toString()}`, { x: 50, y, size: fontSize, font });
+    page.drawText(`Total: ${quotation.totalAmount.toString()}`, { x: 50, y, size: fontSize, font });
 
     // Terms & Conditions (dynamic defaults with placeholders)
     y -= 24;

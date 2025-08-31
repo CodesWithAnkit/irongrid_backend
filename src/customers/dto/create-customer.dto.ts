@@ -121,7 +121,7 @@ export class CreateCustomerDto {
   @ApiPropertyOptional({
     description: 'Type of customer business',
     enum: CustomerType,
-    example: CustomerType.LARGE_ENTERPRISE,
+    example: CustomerType.ENTERPRISE,
     default: CustomerType.SMALL_BUSINESS
   })
   @IsOptional()

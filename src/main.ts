@@ -4,10 +4,13 @@ import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 // it is giving error if not imprting like this.
 import * as cookieParser from 'cookie-parser';
+import * as crypto from 'crypto';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  (globalThis as any).crypto = crypto;
 
   const origins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3000')
     .split(',')

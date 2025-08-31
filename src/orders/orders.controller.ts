@@ -17,7 +17,7 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { OrderFiltersDto } from './dto/order-filters.dto';
 import { OrderResponseDto, PaginatedOrdersResponseDto, OrderAnalyticsDto } from './dto/order-response.dto';
-import { ConvertQuotationToOrderDto, UpdateOrderStatusDto, UpdatePaymentStatusDto } from './dto/order-actions.dto';
+import { ConvertQuotationToOrderDto, UpdateOrderStatusDto, UpdatePaymentStatusDto, ModifyOrderDto } from './dto/order-actions.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { GetUser } from '../auth/decorators/get-user.decorator';
 

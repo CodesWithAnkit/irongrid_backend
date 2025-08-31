@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Currency } from '@prisma/client';
+import { Currency, CustomerType } from '@prisma/client';
 
 export class ProductCategoryDto {
   @ApiProperty({
@@ -246,6 +246,20 @@ export class ProductResponseDto {
     example: 100
   })
   totalSold?: number;
+}
+
+export class ProductPricingRuleDto {
+  @ApiProperty({ description: 'Pricing rule identifier' }) id: string;
+  @ApiProperty({ description: 'Product identifier' }) productId: string;
+  @ApiPropertyOptional({ description: 'Customer type for rule' }) customerType?: CustomerType | null;
+  @ApiProperty({ description: 'Minimum quantity for rule' }) minQuantity: number;
+  @ApiPropertyOptional({ description: 'Maximum quantity for rule' }) maxQuantity?: number | null;
+  @ApiProperty({ description: 'Discount percentage' }) discountPercent: number;
+  @ApiPropertyOptional({ description: 'Fixed price override' }) fixedPrice?: number | null;
+  @ApiProperty({ description: 'Rule validity start date' }) validFrom: Date;
+  @ApiPropertyOptional({ description: 'Rule validity end date' }) validUntil?: Date | null;
+  @ApiProperty({ description: 'Whether rule is active' }) isActive: boolean;
+  @ApiProperty({ description: 'Rule creation timestamp' }) createdAt: Date;
 }
 
 export class PricingCalculationDto {

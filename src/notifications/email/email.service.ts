@@ -6,7 +6,7 @@ export class EmailService {
   constructor(private prisma: PrismaService) {}
 
   // Sends a simple quotation email. If nodemailer or SMTP config is missing, returns a 'skipped' status.
-  async sendQuotationEmail(quotationId: number, to: string) {
+  async sendQuotationEmail(quotationId: string, to: string) {
     const quotation = await this.prisma.quotation.findUnique({
       where: { id: quotationId },
       include: { customer: true },
@@ -45,7 +45,7 @@ export class EmailService {
     });
 
     const subject = `Quotation ${quotation.quotationNumber}`;
-    const text = `Dear ${quotation.customer?.name || 'Customer'},\n\nPlease find your quotation ${quotation.quotationNumber}.\nTotal: ${quotation.total.toString()}\n\nRegards,\nSanvi Machinery`;
+    const text = `Dear ${quotation.customer?.contactPerson || 'Customer'},\n\nPlease find your quotation ${quotation.quotationNumber}.\nTotal: ${quotation.totalAmount.toString()}\n\nRegards,\nSanvi Machinery`;
 
     const info = await transport.sendMail({ from, to, subject, text });
     return { status: 'sent', messageId: info.messageId };

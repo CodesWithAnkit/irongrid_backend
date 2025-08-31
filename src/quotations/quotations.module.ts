@@ -8,9 +8,10 @@ import { ApprovalWorkflowService } from './services/approval-workflow.service';
 import { QuotationConfigService } from './quotation-config.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { DatabaseModule } from 'src/common/database.module';
 
 @Module({
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, DatabaseModule],
   controllers: [
     QuotationsController,
     QuotationTemplateController,

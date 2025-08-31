@@ -10,8 +10,8 @@ export class HtmlPdfService {
 
   // Generates a quotation PDF via HTML -> PDF (Puppeteer). Falls back with an informative error if deps are missing.
   async generateQuotationPdfHtml(quotationId: number) {
-    const quotation = await this.prisma.quotation.findUnique({
-      where: { id: quotationId },
+    const quotation: any = await this.prisma.quotation.findUnique({
+      where: { id: quotationId.toString() },
       include: { items: { include: { product: true } }, customer: true },
     });
     if (!quotation) throw new NotFoundException('Quotation not found');
@@ -142,7 +142,7 @@ export class HtmlPdfService {
         number: quotation.quotationNumber,
         validUntil: quotation.validUntil ? quotation.validUntil.toISOString().slice(0, 10) : '',
       },
-      items: quotation.items.map((it) => ({
+      items: quotation.items.map((it: any) => ({
         product: it.product.name,
         quantity: it.quantity,
         unitPrice: it.unitPrice.toString(),
@@ -151,9 +151,9 @@ export class HtmlPdfService {
       })),
       totals: {
         subtotal: quotation.subtotal.toString(),
-        discount: quotation.discountTotal.toString(),
-        tax: quotation.taxTotal.toString(),
-        total: quotation.total.toString(),
+        discount: quotation.discountAmount.toString(),
+        tax: quotation.taxAmount.toString(),
+        total: quotation.totalAmount.toString(),
       },
       terms: [
         'Prices are valid for 30 days from the date of quotation.',

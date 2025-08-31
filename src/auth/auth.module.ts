@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { RefreshTokenStrategy } from './strategies/refresh.strategy';
 import { UsersModule } from '../users/users.module';
+import { DatabaseModule } from 'src/common/database.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { UsersModule } from '../users/users.module';
         signOptions: { expiresIn: config.get<string>('jwt.accessTtl') || '15m' },
       }),
     }),
+    DatabaseModule
   ],
   controllers: [AuthController],
   providers: [AuthService, PrismaService, JwtStrategy, RefreshTokenStrategy],

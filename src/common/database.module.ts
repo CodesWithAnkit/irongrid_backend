@@ -19,6 +19,7 @@ import databaseOptimizationConfig from '../config/database-optimization.config';
     PerformanceOptimizationService,
   ],
   exports: [
+    PrismaService,
     DatabaseMonitoringService,
     BackupService,
     PerformanceOptimizationService,

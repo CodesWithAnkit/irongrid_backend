@@ -4,6 +4,7 @@ import { EmailService } from './email.service';
 import { EmailController } from './email.controller';
 import { EmailProcessor } from './processors/email.processor';
 import { EmailTemplateService } from './services/email-template.service';
+import { DatabaseModule } from 'src/common/database.module';
 
 @Module({
   imports: [
@@ -11,10 +12,11 @@ import { EmailTemplateService } from './services/email-template.service';
       name: 'email',
       redis: {
         host: process.env.REDIS_HOST || 'localhost',
-        port: parseInt(process.env.REDIS_PORT) || 6379,
+        port: 6379,
         password: process.env.REDIS_PASSWORD,
       },
     }),
+    DatabaseModule
   ],
   providers: [EmailService, EmailProcessor, EmailTemplateService],
   controllers: [EmailController],

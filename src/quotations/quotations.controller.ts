@@ -270,7 +270,7 @@ export class QuotationsController {
   @ApiStandardResponse(Object, 'Email sent successfully')
   @UsePipes(JoiValidation(ValidationSchemas.SendQuotationEmail))
   sendEmail(@Param('id') id: string, @Body() dto: SendQuotationEmailDto) {
-    return this.email.sendQuotationEmail(parseInt(id), dto.recipientEmail || '');
+    return this.email.sendQuotationEmail(id, dto.recipientEmail || '');
   }
 
   @Post(':id/pdf')

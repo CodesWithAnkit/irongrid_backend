@@ -32,7 +32,7 @@ export class FilesService {
     return file;
   }
 
-  async getFileRecord(id: number) {
+  async getFileRecord(id: string) {
     return this.prisma.file.findUnique({ where: { id } });
   }
 

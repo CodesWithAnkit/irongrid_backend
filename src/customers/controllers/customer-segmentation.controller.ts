@@ -2,14 +2,10 @@ import {
   Controller,
   Get,
   Post,
-  Put,
-  Delete,
   Body,
   Param,
   Query,
   UseGuards,
-  Request,
-  BadRequestException
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -19,10 +15,21 @@ import {
   CustomerSegmentDto,
   SegmentAnalyticsDto,
   SegmentPricingRuleDto,
-  CustomerCategorizationDto,
   BulkSegmentationDto,
-  SegmentPerformanceDto
 } from '../dto/customer-segmentation.dto';
+
+interface SegmentPerformanceData {
+  segmentId: string;
+  name: string;
+  customerCount: number;
+  totalRevenue: number;
+  averageLifetimeValue: number;
+  conversionRate: number;
+  revenuePerCustomer: number;
+  revenueRank?: number;
+  conversionRank?: number;
+  customerCountRank?: number;
+}
 
 @ApiTags('Customer Segmentation')
 @ApiBearerAuth()
@@ -190,21 +197,22 @@ export class CustomerSegmentationController {
   @ApiResponse({ status: 200, description: 'Segment performance comparison retrieved successfully' })
   async getSegmentPerformanceComparison() {
     const allSegments = await this.getAllSegments();
-    const performanceData = [];
+    const performanceData: SegmentPerformanceData[] = [];
 
     for (const segment of allSegments.segments) {
       try {
         const analytics = await this.segmentationService.getSegmentAnalytics(segment.segmentId);
-        
-        performanceData.push({
-          segmentId: segment.segmentId,
-          name: segment.name,
-          customerCount: segment.customerCount,
-          totalRevenue: analytics.totalRevenue,
-          averageLifetimeValue: analytics.averageLifetimeValue,
-          conversionRate: analytics.conversionRate,
-          revenuePerCustomer: segment.customerCount > 0 ? analytics.totalRevenue / segment.customerCount : 0
-        });
+        if (analytics) {
+          performanceData.push({
+            segmentId: segment.segmentId,
+            name: segment.name,
+            customerCount: segment.customerCount,
+            totalRevenue: analytics.totalRevenue,
+            averageLifetimeValue: analytics.averageLifetimeValue,
+            conversionRate: analytics.conversionRate,
+            revenuePerCustomer: segment.customerCount > 0 ? analytics.totalRevenue / segment.customerCount : 0
+          });
+        }
       } catch (error) {
         // Skip segments that can't be analyzed
         continue;

@@ -24,6 +24,7 @@ import {
 } from '../common/decorators/api-response.decorator';
 import { ValidationSchemas } from '../common/validation/schemas';
 import { JoiValidation } from 'src/common/pipes/joi-validation.pipe';
+import { CreatePricingRuleDto } from './dto/product-actions.dto';
 
 @ApiTags('Products')
 @ApiBearerAuth('JWT-auth')
@@ -343,6 +344,7 @@ export class ProductsController {
     example: 'cm1prod123abc456def789'
   })
   @ApiBody({
+    type: CreatePricingRuleDto,
     description: 'Pricing rule data',
     examples: {
       volumeDiscount: {
@@ -370,8 +372,9 @@ export class ProductsController {
     }
   })
   @ApiStandardResponse(Object, 'Pricing rule created successfully')
-  createPricingRule(@Param('id') id: string, @Body() pricingRuleData: any) {
-    return this.products.createPricingRule(id, pricingRuleData);
+  createPricingRule(@Param('id') id: string, @Body() body: CreatePricingRuleDto) {
+    const dto = { ...body, productId: id };
+    return this.products.createPricingRule(dto);
   }
 
   @Get(':id/analytics')

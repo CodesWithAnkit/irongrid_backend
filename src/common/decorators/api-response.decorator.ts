@@ -293,16 +293,14 @@ export const ApiDateRangeQuery = () => {
     ApiQuery({
       name: 'createdAfter',
       required: false,
-      type: String,
-      format: 'date-time',
+      schema: { type: 'string', format: 'date-time' },
       description: 'Filter records created after this date',
       example: '2024-01-01T00:00:00Z',
     }),
     ApiQuery({
       name: 'createdBefore',
       required: false,
-      type: String,
-      format: 'date-time',
+      schema: { type: 'string', format: 'date-time' },
       description: 'Filter records created before this date',
       example: '2024-12-31T23:59:59Z',
     })

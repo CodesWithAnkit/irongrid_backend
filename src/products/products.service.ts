@@ -20,6 +20,7 @@ import {
   ProductSearchDto
 } from './dto/product-actions.dto';
 import { Prisma, Currency, CustomerType } from '@prisma/client';
+import { Customer, Order } from '@prisma/client';
 
 type CategoryWithRelations = Prisma.CategoryGetPayload<{ include: { parent: true, children: true, products: true } }>;
 
@@ -552,7 +553,19 @@ export class ProductsService {
       ]
     });
 
-    return pricingRules as ProductPricingRuleDto[];
+    return pricingRules.map(rule => ({
+      id: rule.id,
+      productId: rule.productId,
+      customerType: rule.customerType,
+      minQuantity: rule.minQuantity,
+      maxQuantity: rule.maxQuantity,
+      discountPercent: rule.discountPercent.toNumber(),
+      fixedPrice: rule.fixedPrice?.toNumber(),
+      validFrom: rule.validFrom,
+      validUntil: rule.validUntil,
+      isActive: rule.isActive,
+      createdAt: rule.createdAt,
+    }));
   }
 
   /**
@@ -588,7 +601,19 @@ export class ProductsService {
       }
     });
 
-    return pricingRule as ProductPricingRuleDto;
+    return {
+      id: pricingRule.id,
+      productId: pricingRule.productId,
+      customerType: pricingRule.customerType,
+      minQuantity: pricingRule.minQuantity,
+      maxQuantity: pricingRule.maxQuantity,
+      discountPercent: pricingRule.discountPercent.toNumber(),
+      fixedPrice: pricingRule.fixedPrice?.toNumber(),
+      validFrom: pricingRule.validFrom,
+      validUntil: pricingRule.validUntil,
+      isActive: pricingRule.isActive,
+      createdAt: pricingRule.createdAt,
+    };
   }
 
   /**
@@ -697,13 +722,19 @@ export class ProductsService {
    * Get product analytics
    */
   async getAnalytics(): Promise<ProductAnalyticsDto> {
+    console.log('Verifying getAnalytics method execution');
     const [
       totalProducts,
       activeProducts,
       outOfStockProducts,
       lowStockProducts,
       averagePrice,
-      categoryBreakdown
+      categoryBreakdown,
+      totalQuotations,
+      approvedQuotations,
+      totalQuantityQuoted,
+      totalQuantityOrdered,
+      totalRevenue,
     ] = await Promise.all([
       this.prisma.product.count(),
       this.prisma.product.count({ where: { isActive: true } }),
@@ -719,7 +750,7 @@ export class ProductsService {
       this.prisma.product.count({ 
         where: { 
           isActive: true,
-          inventoryCount: { gt: 0, lte: 10 } // Low stock threshold
+          inventoryCount: { gt: 0, lte: 10 } 
         } 
       }),
       this.prisma.product.aggregate({
@@ -739,13 +770,57 @@ export class ProductsService {
           }, 
           products: true 
         }
-      })
+      }),
+      this.prisma.quotation.count(),
+      this.prisma.quotation.count({ where: { status: 'APPROVED' } }),
+      this.prisma.quotationItem.aggregate({
+        _sum: { quantity: true },
+        where: { quotation: { status: { not: 'REJECTED' } } }
+      }),
+      this.prisma.orderItem.aggregate({
+        _sum: { quantity: true },
+        where: { order: { status: { in: ['DELIVERED', 'PAID'] } } }
+      }),
+      this.prisma.orderItem.aggregate({
+        _sum: { lineTotal: true },
+        where: { order: { status: { in: ['DELIVERED', 'PAID'] } } }
+      }),
     ]);
 
-    // Get top selling products
-    const topSellingProducts = await this.getTopSellingProducts(5);
+    const conversionRate = totalQuotations > 0 ? (approvedQuotations / totalQuotations) * 100 : 0;
 
-    // Calculate price distribution
+    const monthlyTrends: Array<{ month: string; quotations: number; orders: number; revenue: number; quantity: number }> = []; // Implement logic if needed
+
+    const topCustomers = await this.prisma.customer.findMany({
+      take: 5,
+      orderBy: { createdAt: 'desc' }, // Fallback ordering; consider enhancing for accuracy
+      include: { orders: { include: { items: true } } }
+    }).then((customers) => customers.map((cust: Customer & { orders: Order[] }) => {
+      const totalOrders = cust.orders.length;
+      const totalQuantity = cust.orders.reduce((sum: number, order: Order & { items: { quantity: number }[] }) => sum + order.items.reduce((itemSum: number, item: { quantity: number }) => itemSum + item.quantity, 0), 0);
+      const totalValue = cust.orders.reduce((sum: number, order: Order) => sum + order.totalAmount.toNumber(), 0);
+      return {
+        customerId: cust.id,
+        companyName: cust.companyName,
+        totalOrders,
+        totalQuantity,
+        totalValue
+      };
+    })) as Array<{ customerId: string; companyName: string; totalOrders: number; totalQuantity: number; totalValue: number }>;
+
+    const inventoryAnalysis = {
+      currentStock: 0,
+      averageMonthlyUsage: 0,
+      stockoutRisk: 'LOW' as 'LOW' | 'MEDIUM' | 'HIGH',
+      reorderPoint: 10
+    };
+
+    const categoryBreakdownFormatted = categoryBreakdown.map((category) => ({
+      category: this.mapCategoryToDto(category),
+      productCount: category.products ? category.products.length : 0,
+      totalValue: category.products.reduce((sum: number, product: any) => sum + Number(product.basePrice), 0)
+    }));
+
     const priceRanges = [
       { range: '0-1000', min: 0, max: 1000 },
       { range: '1001-5000', min: 1001, max: 5000 },
@@ -753,28 +828,16 @@ export class ProductsService {
       { range: '10001-50000', min: 10001, max: 50000 },
       { range: '50000+', min: 50001, max: null }
     ];
-
     const priceDistribution = await Promise.all(
       priceRanges.map(async (range) => {
-        const where: Prisma.ProductWhereInput = {
-          isActive: true,
-          basePrice: { gte: range.min }
-        };
-        
-        if (range.max) {
-          where.basePrice = { ...(where.basePrice as any), lte: range.max };
-        }
-
+        const where: any = { isActive: true, basePrice: { gte: range.min } };
+        if (range.max) where.basePrice.lte = range.max;
         const count = await this.prisma.product.count({ where });
         return { range: range.range, count };
       })
     );
 
-    const categoryBreakdownFormatted = categoryBreakdown.map(category => ({
-      category: this.mapCategoryToDto(category),
-      productCount: category.products ? category.products.length : 0,
-      totalValue: category.products.reduce((sum, product) => sum + Number(product.basePrice), 0)
-    }));
+    const topSellingProducts = await this.getTopSellingProducts(5);
 
     return {
       totalProducts,
@@ -782,6 +845,17 @@ export class ProductsService {
       outOfStockProducts,
       lowStockProducts,
       averagePrice: Number(averagePrice._avg.basePrice || 0),
+      totalQuotations,
+      approvedQuotations,
+      conversionRate,
+      totalQuantityQuoted: totalQuantityQuoted._sum.quantity || 0,
+      totalQuantityOrdered: totalQuantityOrdered._sum.quantity || 0,
+      totalRevenue: totalRevenue._sum.lineTotal ? Number(totalRevenue._sum.lineTotal) : 0,
+      averageQuotationValue: 0, // Add calculation if needed
+      profitMargin: 0, // Placeholder
+      monthlyTrends,
+      topCustomers,
+      inventoryAnalysis,
       topSellingProducts,
       categoryBreakdown: categoryBreakdownFormatted,
       priceDistribution

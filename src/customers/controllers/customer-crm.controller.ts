@@ -29,7 +29,6 @@ import {
   CrmAnalyticsDto,
   CreditLimitUpdateDto,
   CreditLimitAlertDto,
-  CustomerImportDto,
   CustomerExportDto
 } from '../dto/customer-crm.dto';
 
@@ -198,7 +197,7 @@ export class CustomerCrmController {
   @ApiResponse({ status: 400, description: 'Invalid file or data' })
   @UseInterceptors(FileInterceptor('file'))
   async importCustomers(
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: any,
     @Body('skipDuplicates') skipDuplicates?: boolean,
     @Body('updateExisting') updateExisting?: boolean
   ) {
@@ -211,8 +210,8 @@ export class CustomerCrmController {
     }
 
     const options = {
-      skipDuplicates: skipDuplicates === true || skipDuplicates === 'true',
-      updateExisting: updateExisting === true || updateExisting === 'true'
+      skipDuplicates: skipDuplicates === true,
+      updateExisting: updateExisting === true
     };
 
     return this.crmService.importCustomers(file, options);
