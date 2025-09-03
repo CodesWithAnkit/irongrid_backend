@@ -21,10 +21,12 @@ import { PdfModule } from './pdf/pdf.module';
 import { EmailModule } from './email/email.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { DatabaseModule } from './common/database.module';
+import { CacheModule } from './common/cache.module';
 import { BullModule } from '@nestjs/bull';
 import { RateLimitMiddleware } from './common/middleware/rate-limit.middleware';
 import { SecurityMiddleware } from './common/middleware/security.middleware';
 import { DatabaseAdminController } from './common/controllers/database-admin.controller';
+import { CacheAdminController } from './common/controllers/cache-admin.controller';
 
 @Module({
   imports: [
@@ -50,8 +52,9 @@ import { DatabaseAdminController } from './common/controllers/database-admin.con
     EmailModule,
     AnalyticsModule,
     DatabaseModule,
+    CacheModule,
   ],
-  controllers: [AppController, DatabaseAdminController],
+  controllers: [AppController, DatabaseAdminController, CacheAdminController],
   providers: [AppService, PrismaService],
 })
 export class AppModule implements NestModule {
